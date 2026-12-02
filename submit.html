@@ -82,6 +82,9 @@
 
       '<fieldset><legend>活動資訊</legend>' +
       U.fld("s-title", "活動名稱", "", true, "text", ' maxlength="100"') +
+      '<div class="f" id="s-pubbox"><span>誰可以參加 <i>*</i></span><div class="seg" role="radiogroup" aria-label="誰可以參加">' +
+      '<label><input type="radio" name="pub" value="1">開放民眾參加</label><label><input type="radio" name="pub" value="0">只限進駐團隊</label></div>' +
+      '<small class="note">開放民眾參加的，會一起放上活動報名系統和大廳電視牆；只限進駐團隊的只放在公告欄。</small></div>' +
       '<div class="grid2">' + U.fld("s-date", '<span id="s-datelbl">活動日期</span>', "", true, "date") +
       U.fld("s-end", "結束日期（多天的活動才填）", "", false, "date") + "</div>" +
       '<div class="grid2">' + U.fld("s-time", "時間（例：14:00–16:00）", "", false, "text", ' maxlength="30"') +
@@ -110,6 +113,7 @@
   function syncType() {
     var story = typeNow() === "成果花絮";
     $("s-storybox").hidden = !story;
+    $("s-pubbox").hidden = typeNow() !== "團隊活動";
     $("s-datelbl").textContent = story ? "活動日期（辦活動的那天）" : "活動日期";
     $("s-bodylbl").textContent = story ? "活動成果（做了什麼、幾個人參加、亮點）" : "活動介紹";
     $("s-linklbl").textContent = story ? "相關連結（FB 貼文、新聞稿…，可不填）" : "報名連結（有的話填，電視牆會顯示報名 QR code）";
@@ -170,12 +174,13 @@
     var base = document.querySelector('input[name="base"]:checked');
     var story = typeNow() === "成果花絮";
     var lines = function (v) { return String(v || "").split(/[\r\n]+/).map(function (x) { return x.trim(); }).filter(function (x) { return /^https:\/\//.test(x); }); };
-    var p = { type: typeNow(), base: base ? base.value : "", team: $("s-team").value.trim(), title: $("s-title").value.trim(),
+    var pub = document.querySelector('input[name="pub"]:checked');
+    var p = { public: !pub || pub.value === "1", type: typeNow(), base: base ? base.value : "", team: $("s-team").value.trim(), title: $("s-title").value.trim(),
       date: $("s-date").value, endDate: $("s-end").value, time: $("s-time").value.trim(), location: $("s-loc").value.trim(),
       body: $("s-body").value.trim(), link: $("s-link").value.trim(), photos: S.pics.slice(),
       album: story ? $("s-album").value.trim() : "", youtube: story ? lines($("s-yt").value) : [],
       submitter: $("s-name").value.trim(), contact: $("s-contact").value.trim(), website: $("s-website").value };
-    var miss = !p.base ? ["哪個基地", null] : !p.team ? ["進駐團隊名稱", "s-team"] : !p.title ? ["活動名稱", "s-title"] : !p.date ? ["活動日期", "s-date"] :
+    var miss = !p.base ? ["哪個基地", null] : !p.team ? ["進駐團隊名稱", "s-team"] : !p.title ? ["活動名稱", "s-title"] : p.type === "團隊活動" && !pub ? ["誰可以參加", null] : !p.date ? ["活動日期", "s-date"] :
       !p.submitter ? ["填表人姓名", "s-name"] : !p.contact ? ["電話或 Email", "s-contact"] : null;
     if (miss) { U.toast("請填寫「" + miss[0] + "」。"); var el = miss[1] && $(miss[1]); if (el) el.focus(); return; }
     if (p.endDate && p.endDate < p.date) { U.toast("結束日期不能早於活動日期。"); $("s-end").focus(); return; }

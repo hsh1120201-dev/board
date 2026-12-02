@@ -98,7 +98,7 @@
         var c = (p.photos && p.photos[0]) ? U.photoUrl(p.photos[0], 200) : "";
         return '<div class="arow">' + (c ? '<img class="athumb" src="' + esc(c) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="athumb empty">' + esc(p.type) + "</span>") +
           '<div class="info"><strong>' + esc(p.title) + "</strong>" +
-          '<span class="tags"><span class="chip">' + esc(p.type) + '</span><span class="cnt">' + esc(p.base) + (p.team ? " · " + esc(p.team) : "") + (p.date ? " · " + esc(U.drange(p.date, p.endDate)) : "") + (p.time ? " " + esc(p.time) : "") +
+          '<span class="tags"><span class="chip">' + esc(p.type) + '</span><span class="cnt">' + esc(p.base) + (p.team ? " · " + esc(p.team) : "") + (p.date ? " · " + esc(U.drange(p.date, p.endDate)) : "") + (p.time ? " " + esc(p.time) : "") + (p.type === "團隊活動" ? (p.public === false ? " · 只限進駐團隊" : " · 開放民眾") : "") +
           ((p.photos || []).length ? " · 照片 " + p.photos.length + " 張" : "") + "</span></span>" +
           '<span class="cnt">填表人：' + esc(p.submitter || "（未填）") + (p.contact ? "（" + esc(p.contact) + "）" : "") + " · 送出 " + esc(U.ftime(p.createdAt)) + "</span></div>" +
           '<div class="row"><button class="btn sm" type="button" data-approve="' + esc(p.id) + '">上架</button>' +
@@ -112,7 +112,7 @@
       return '<div class="arow">' + (c ? '<img class="athumb" src="' + esc(c) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="athumb empty">' + esc(p.type) + "</span>") +
         '<div class="info"><strong>' + esc(p.title) + "</strong>" +
         '<span class="tags"><span class="chip">' + esc(p.type) + '</span><span class="cnt">' + esc(p.base) + (p.date ? " · " + esc(U.drange(p.date, p.endDate)) : "") +
-        ((p.photos || []).length ? " · 照片 " + p.photos.length + " 張" : "") + ((p.youtube || []).length ? " · 影片 " + p.youtube.length + " 支" : "") + (p.pinned ? " · 置頂" : "") + "</span></span></div>" +
+        ((p.photos || []).length ? " · 照片 " + p.photos.length + " 張" : "") + ((p.youtube || []).length ? " · 影片 " + p.youtube.length + " 支" : "") + (p.pinned ? " · 置頂" : "") + (p.type === "團隊活動" && p.public === false ? " · 只限進駐團隊" : "") + "</span></span></div>" +
         '<div class="row"><button class="btn ghost sm" type="button" data-editpost="' + esc(p.id) + '">編輯</button>' +
         (p.type === "成果花絮" ? '<button class="btn ghost sm" type="button" data-postlink="' + esc(p.id) + '">複製花絮連結</button>' : "") +
         '<button class="btn danger sm" type="button" data-delpost="' + esc(p.id) + '">刪除</button></div></div>';
@@ -138,7 +138,8 @@
       U.fld("p-title", "標題", p.title, true, "text", ' maxlength="100"') +
       '<div id="p-teambox"' + (p.type === "團隊活動" ? "" : " hidden") + '>' + U.fld("p-team", "進駐團隊名稱", p.team, false, "text", ' maxlength="60"') +
       '<div class="grid2">' + U.fld("p-time", "時間（例：14:00–16:00）", p.time, false, "text", ' maxlength="30"') + U.fld("p-loc", "地點", p.location, false, "text", ' maxlength="60"') + "</div>" +
-      '<p class="note">「團隊活動」日期還沒到的，會自動出現在大廳電視牆輪播。相關連結填報名網址，電視牆就會顯示報名 QR code；第一張照片會當成海報。</p></div>' +
+      '<label class="chk" style="margin-bottom:8px"><input type="checkbox" id="p-pub"' + (p.public === false ? "" : " checked") + '> 開放民眾參加（取消勾選＝只限進駐團隊，只放公告欄）</label>' +
+      '<p class="note">開放民眾參加的「團隊活動」，日期還沒到時會自動出現在活動報名系統和大廳電視牆。相關連結填報名網址，電視牆就會顯示報名 QR code；第一張照片會當成海報。</p></div>' +
       '<div class="grid2">' + U.fld("p-date", story ? "活動期間：起日" : "日期（參訪、課程的日期；一般公告可不填）", p.date, false, "date") +
       '<div id="p-endbox"' + (story ? "" : " hidden") + '>' + U.fld("p-end", "活動期間：迄日（一天的活動可不填）", p.endDate, false, "date") + "</div></div>" +
       '<label class="chk" style="margin-bottom:12px"><input type="checkbox" id="p-pin"' + (p.pinned ? " checked" : "") + "> 置頂（排在最前面）</label>" +
@@ -234,7 +235,7 @@
       var lines = function (v) { return String(v || "").split(/[\r\n]+/).map(function (x) { return x.trim(); }).filter(function (x) { return /^https:\/\//.test(x); }); };
       var pst = { id: f.dataset.id, type: $("p-type").value, base: $("p-base").value, title: $("p-title").value.trim(), date: $("p-date").value, endDate: $("p-type").value === "成果花絮" ? $("p-end").value : "", album: $("p-type").value === "成果花絮" ? $("p-album").value.trim() : "",
         body: $("p-body").value.trim(), photos: S.pp.concat(lines($("p-urls").value)), youtube: lines($("p-yt").value), link: $("p-link").value.trim(), pinned: $("p-pin").checked,
-        team: $("p-team").value.trim(), time: $("p-time").value.trim(), location: $("p-loc").value.trim() };
+        public: $("p-pub").checked, team: $("p-team").value.trim(), time: $("p-time").value.trim(), location: $("p-loc").value.trim() };
       var op = postById(f.dataset.id);
       if (op && op.pending) pst.approve = !(e.submitter && e.submitter.hasAttribute("data-keep"));
       if (!pst.title) { U.toast("請填寫標題。"); return; }
