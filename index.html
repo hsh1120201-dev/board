@@ -80,6 +80,9 @@
 .channel.webfb{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .channel.webfb:hover em{background:var(--ink);color:var(--paper)}
 .channel.suggest{background:var(--accent);color:var(--accent-ink)}
+.channel.submit{background:var(--mark);color:var(--mark-ink)}
+.channel.submit .logo.mail{background:var(--card)}
+.channel.submit:hover em{background:var(--mark-ink);color:var(--mark)}
 .channel .logo.mail{background:var(--mark);color:var(--mark-ink);font-size:1.5rem}
 .channel .logo.mail::after{display:none}
 .channel:hover em{background:var(--paper);color:var(--ink)}
@@ -144,6 +147,14 @@ dialog.wide{width:min(920px,100%)}
       <div class="sec-head"><h2 id="h-gal">成果花絮</h2><small>點進去看照片與影片</small></div>
       <div id="gal" class="gal"><div class="panel"><p class="note">載入中…</p></div></div>
       <div id="gal-more" class="showmore" hidden><button class="btn ghost" type="button" data-more>看更多花絮</button></div>
+    </section>
+
+    <section aria-label="活動上架表單">
+      <a class="channel submit" href="submit.html">
+        <span class="logo mail" aria-hidden="true">📣</span>
+        <div><b>進駐團隊活動上架</b><span>團隊要辦活動、開課，或想分享活動成果？填表送出，基地審核後就會上架到公告欄</span></div>
+        <em>我要上架活動 →</em>
+      </a>
     </section>
 
     <section id="sec-suggest" aria-label="意見箱" hidden>

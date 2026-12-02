@@ -86,12 +86,27 @@
       '<button class="btn ghost" type="button" data-newpost="公告">新增公告／參訪／課程</button>' +
       '<a class="btn ghost" href="./" target="_blank" rel="noopener">開啟公告欄</a>' +
       '<button class="btn ghost" type="button" data-boardlink>複製公告欄連結</button>' +
+      '<button class="btn ghost" type="button" data-submitlink title="進駐團隊填這張表送出活動，審核後上架">複製上架表單連結</button>' +
       (S.email ? '<span class="cnt" style="margin-left:auto" title="目前登入的帳號">' + esc(S.email) + "</span>" : "") +
       '<button class="btn ghost sm" type="button" data-logout' + (S.email ? "" : ' style="margin-left:auto"') + '>登出</button></div>';
     if (!S.postsOk) return h + '<div class="panel"><p><strong>試算表程式還沒更新。</strong></p><p class="note">把新版 Code.gs 貼到 Apps Script、重新部署後，這裡就能新增公告和花絮。在那之前，公告欄頁面會先只顯示報名中的活動。</p></div>';
     h += '<p class="note" style="margin-bottom:12px">「報名中」的活動會自動出現在公告欄，不用另外新增。這裡放公告、參訪、課程消息和活動成果花絮（照片、YouTube 影片）。</p>';
-    var list = S.posts.slice().sort(function (a, b) { var x = a.date || a.createdAt || "", y = b.date || b.createdAt || ""; return x > y ? -1 : x < y ? 1 : 0; });
-    if (!list.length) return h + '<div class="panel"><p class="note">還沒有內容。按上面的按鈕新增第一則。</p></div>';
+    var pend = S.posts.filter(function (p) { return p.pending; });
+    if (pend.length) h += '<div class="panel" style="border-color:var(--mark);border-width:2px;margin-bottom:16px"><h3 style="margin:0 0 4px;font-family:var(--display)">待審核（' + pend.length + '）</h3>' +
+      '<p class="note" style="margin-bottom:10px">進駐團隊從上架表單送來的資料，還沒公開。看過沒問題按「上架」；要修改就按「編輯」，改完按「儲存並上架」。</p><div class="list">' +
+      pend.map(function (p) {
+        var c = (p.photos && p.photos[0]) ? U.photoUrl(p.photos[0], 200) : "";
+        return '<div class="arow">' + (c ? '<img class="athumb" src="' + esc(c) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="athumb empty">' + esc(p.type) + "</span>") +
+          '<div class="info"><strong>' + esc(p.title) + "</strong>" +
+          '<span class="tags"><span class="chip">' + esc(p.type) + '</span><span class="cnt">' + esc(p.base) + (p.team ? " · " + esc(p.team) : "") + (p.date ? " · " + esc(U.drange(p.date, p.endDate)) : "") + (p.time ? " " + esc(p.time) : "") +
+          ((p.photos || []).length ? " · 照片 " + p.photos.length + " 張" : "") + "</span></span>" +
+          '<span class="cnt">填表人：' + esc(p.submitter || "（未填）") + (p.contact ? "（" + esc(p.contact) + "）" : "") + " · 送出 " + esc(U.ftime(p.createdAt)) + "</span></div>" +
+          '<div class="row"><button class="btn sm" type="button" data-approve="' + esc(p.id) + '">上架</button>' +
+          '<button class="btn ghost sm" type="button" data-editpost="' + esc(p.id) + '">編輯</button>' +
+          '<button class="btn danger sm" type="button" data-delpost="' + esc(p.id) + '">刪除</button></div></div>';
+      }).join("") + "</div></div>";
+    var list = S.posts.filter(function (p) { return !p.pending; }).sort(function (a, b) { var x = a.date || a.createdAt || "", y = b.date || b.createdAt || ""; return x > y ? -1 : x < y ? 1 : 0; });
+    if (!list.length) return h + '<div class="panel"><p class="note">還沒有上架的內容。按上面的按鈕新增第一則。</p></div>';
     return h + '<div class="list">' + list.map(function (p) {
       var c = (p.photos && p.photos[0]) ? U.photoUrl(p.photos[0], 200) : ((p.youtube || []).map(U.ytId).filter(Boolean)[0] ? "https://i.ytimg.com/vi/" + (p.youtube || []).map(U.ytId).filter(Boolean)[0] + "/default.jpg" : "");
       return '<div class="arow">' + (c ? '<img class="athumb" src="' + esc(c) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="athumb empty">' + esc(p.type) + "</span>") +
@@ -119,6 +134,7 @@
         past.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(U.dparts(a.date).md + "　" + a.title) + "</option>"; }).join("") + "</select></label>" : "") +
       '<div class="grid2"><label class="f" for="p-type"><span>類型</span><select id="p-type">' + POST_TYPES.map(function (t) { return "<option" + (p.type === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></label>" +
       '<label class="f" for="p-base"><span>基地</span><select id="p-base">' + POST_BASES.map(function (t) { return "<option" + (p.base === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></label></div>" +
+      (p.pending ? '<p class="warn" style="margin-bottom:12px">這是進駐團隊送來、待審核的資料。填表人：' + esc(p.submitter || "（未填）") + (p.contact ? "（" + esc(p.contact) + "）" : "") + "</p>" : "") +
       U.fld("p-title", "標題", p.title, true, "text", ' maxlength="100"') +
       '<div id="p-teambox"' + (p.type === "團隊活動" ? "" : " hidden") + '>' + U.fld("p-team", "進駐團隊名稱", p.team, false, "text", ' maxlength="60"') +
       '<div class="grid2">' + U.fld("p-time", "時間（例：14:00–16:00）", p.time, false, "text", ' maxlength="30"') + U.fld("p-loc", "地點", p.location, false, "text", ' maxlength="60"') + "</div>" +
@@ -133,7 +149,9 @@
       '<label class="f" for="p-yt"><span>YouTube 影片網址（一行一支，例如 https://youtu.be/…）</span><textarea id="p-yt" style="min-height:46px">' + esc((p.youtube || []).join("\n")) + "</textarea></label>" +
       '<div id="p-albumbox"' + (story ? "" : " hidden") + '>' + U.fld("p-album", "活動照片連結（雲端硬碟相簿資料夾網址，花絮視窗會出現「活動照片」按鈕；可不填）", p.album, false, "text", ' inputmode="url" placeholder="https://drive.google.com/…"') + "</div>" +
       U.fld("p-link", "相關連結（報名網址、新聞稿、FB 貼文…，可不填）", p.link, false, "text", ' inputmode="url" placeholder="https://"') +
-      '<div class="row"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" data-close>取消</button></div></form>');
+      '<div class="row"><button class="btn" type="submit">' + (p.pending ? "儲存並上架" : "儲存") + '</button>' +
+      (p.pending ? '<button class="btn ghost" type="submit" data-keep>先儲存、暫不上架</button>' : "") +
+      '<button class="btn ghost" type="button" data-close>取消</button></div></form>');
   }
   function uploadPics(files, input) {
     var msg = $("p-imgmsg"), list = [].slice.call(files).filter(function (f) { return /^image\//.test(f.type); }), done = 0;
@@ -217,14 +235,16 @@
       var pst = { id: f.dataset.id, type: $("p-type").value, base: $("p-base").value, title: $("p-title").value.trim(), date: $("p-date").value, endDate: $("p-type").value === "成果花絮" ? $("p-end").value : "", album: $("p-type").value === "成果花絮" ? $("p-album").value.trim() : "",
         body: $("p-body").value.trim(), photos: S.pp.concat(lines($("p-urls").value)), youtube: lines($("p-yt").value), link: $("p-link").value.trim(), pinned: $("p-pin").checked,
         team: $("p-team").value.trim(), time: $("p-time").value.trim(), location: $("p-loc").value.trim() };
+      var op = postById(f.dataset.id);
+      if (op && op.pending) pst.approve = !(e.submitter && e.submitter.hasAttribute("data-keep"));
       if (!pst.title) { U.toast("請填寫標題。"); return; }
       if (pst.endDate && (!pst.date || pst.endDate < pst.date)) { U.toast("活動期間的迄日不能早於起日。"); return; }
       if (pst.endDate === pst.date) pst.endDate = "";
-      act(function () { return call("savePost", { post: pst }); }, "已儲存，公告欄馬上會更新。");
+      act(function () { return call("savePost", { post: pst }); }, op && op.pending && !pst.approve ? "已儲存，仍在待審核。" : "已儲存，公告欄馬上會更新。");
     }
   });
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-close],[data-logout],[data-newpost],[data-editpost],[data-delpost],[data-rmpic],[data-postlink],[data-boardlink]");
+    var t = e.target.closest("[data-close],[data-logout],[data-newpost],[data-editpost],[data-delpost],[data-rmpic],[data-postlink],[data-boardlink],[data-submitlink],[data-approve]");
     if (!t) { if (e.target === $("dlg")) U.closeDlg(); return; }
     var d = t.dataset;
     if (d.close !== undefined) U.closeDlg();
@@ -234,6 +254,11 @@
     else if (d.delpost !== undefined) {
       if (d.sure !== "1") { d.sure = "1"; t.textContent = "確定刪除？"; return; }
       act(function () { return call("deletePost", { id: d.delpost }); }, "已刪除。");
+    } else if (d.approve !== undefined) {
+      act(function () { return call("approvePost", { id: d.approve }); }, "已上架到公告欄。");
+    } else if (d.submitlink !== undefined) {
+      var sl = new URL("submit.html", location.href).href;
+      navigator.clipboard.writeText(sl).then(function () { U.toast("上架表單連結已複製，可以貼到進駐團隊 LINE 群。"); }, function () { U.toast("連結是：" + sl); });
     } else if (d.rmpic !== undefined) { S.pp.splice(+d.rmpic, 1); $("p-pics").innerHTML = picsHtml(); }
     else if (d.postlink !== undefined || d.boardlink !== undefined) {
       var bl = boardLink(d.postlink || "");

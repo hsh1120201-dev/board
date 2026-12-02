@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>活動上架表單｜兩基地進駐團隊公告欄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+<link rel="stylesheet" href="style.css?v=20261125a">
+<style>
+.sform{display:flex;flex-direction:column;gap:14px;max-width:680px}
+.sform fieldset{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px;margin:0;display:flex;flex-direction:column;gap:12px}
+.sform legend{font-family:var(--display);font-size:1.125rem;font-weight:700;padding:0 6px}
+.sform input,.sform select,.sform textarea{font:inherit;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.sform textarea{min-height:120px;resize:vertical}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:560px){.types{grid-template-columns:1fr}}
+.types label{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--paper)}
+.types label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--card)}
+.types input{position:absolute;opacity:0;pointer-events:none;width:1px;min-height:0}
+.types b{font-size:0.9375rem}
+.types small{color:var(--muted);font-size:0.8125rem;line-height:1.4}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1 1 90px;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--paper);font-weight:500}
+.seg label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--card)}
+.seg input{position:absolute;opacity:0;pointer-events:none;width:1px;min-height:0}
+.pics{display:flex;flex-wrap:wrap;gap:12px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--paper)}
+.pics span{position:relative;display:inline-block}
+.pics img{width:96px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.pics .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;font-size:.8rem;background:var(--card)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.done{max-width:680px}
+.done h2{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">HSINCHU SOCIAL INNOVATION HUB × YOUTH STARTUP HUB</div>
+    <nav class="nav"><a href="./">回公告欄</a></nav>
+  </header>
+  <main>
+    <div class="hero">
+      <h1>活動<em>上架</em>表單</h1>
+      <p>進駐團隊要辦活動、課程，或想分享活動成果，填好這張表送出。基地工作人員審核後，就會上架到兩基地進駐團隊公告欄。</p>
+    </div>
+    <section id="body"></section>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script src="config.js?v=20261125b"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = U.$, esc = U.esc;
+  var MAX_PICS = 5;
+  var S = { pics: [], uploading: false, busy: false };
+  var TYPES = [
+    { v: "團隊活動", t: "進駐團隊活動", d: "還沒辦的活動。日期到之前也會在大廳電視牆輪播" },
+    { v: "課程", t: "課程・講座", d: "團隊開的課程、講座、工作坊" },
+    { v: "成果花絮", t: "活動成果花絮", d: "已經辦完的活動，分享照片和成果" }
+  ];
+
+  function picsHtml() {
+    return S.pics.length ? S.pics.map(function (u, i) {
+      return '<span><img src="' + esc(U.photoUrl(u, 200)) + '" alt="" referrerpolicy="no-referrer"><button type="button" class="x" data-rmpic="' + i + '" aria-label="移除這張">✕</button></span>';
+    }).join("") : '<span class="note">還沒有照片</span>';
+  }
+  function form() {
+    return '<form id="sf" class="sform" novalidate>' +
+      '<fieldset><legend>要上架什麼？</legend><div class="types" role="radiogroup" aria-label="類型">' +
+      TYPES.map(function (t, i) { return '<label><input type="radio" name="type" value="' + t.v + '"' + (i ? "" : " checked") + "><b>" + t.t + "</b><small>" + t.d + "</small></label>"; }).join("") + "</div>" +
+      '<div class="f"><span>哪個基地的團隊 <i>*</i></span><div class="seg" role="radiogroup" aria-label="基地">' +
+      ["社創", "青創"].map(function (b) { return '<label><input type="radio" name="base" value="' + b + '">' + b + "基地</label>"; }).join("") + "</div></div>" +
+      U.fld("s-team", "進駐團隊名稱", "", true, "text", ' maxlength="60" autocomplete="organization"') + "</fieldset>" +
+
+      '<fieldset><legend>活動資訊</legend>' +
+      U.fld("s-title", "活動名稱", "", true, "text", ' maxlength="100"') +
+      '<div class="grid2">' + U.fld("s-date", '<span id="s-datelbl">活動日期</span>', "", true, "date") +
+      U.fld("s-end", "結束日期（多天的活動才填）", "", false, "date") + "</div>" +
+      '<div class="grid2">' + U.fld("s-time", "時間（例：14:00–16:00）", "", false, "text", ' maxlength="30"') +
+      U.fld("s-loc", "地點", "", false, "text", ' maxlength="60" placeholder="例：社創基地 3 樓共享空間"') + "</div>" +
+      '<label class="f" for="s-body"><span id="s-bodylbl">活動介紹</span><textarea id="s-body" maxlength="3000" placeholder="活動內容、適合對象、費用、注意事項…"></textarea></label>' +
+      U.fld("s-link", '<span id="s-linklbl">報名連結（有的話填，電視牆會顯示報名 QR code）</span>', "", false, "url", ' inputmode="url" placeholder="https://"') +
+      "</fieldset>" +
+
+      '<fieldset><legend>海報・照片</legend>' +
+      '<p class="note" id="s-picnote">可放活動海報或照片，最多 ' + MAX_PICS + ' 張，第一張會當成封面。</p>' +
+      '<div id="s-pics" class="pics">' + picsHtml() + "</div>" +
+      '<div class="row"><label class="btn ghost sm" for="s-file">選擇照片</label><input type="file" id="s-file" accept="image/jpeg,image/png,image/webp" multiple hidden><span id="s-imgmsg" class="cnt" aria-live="polite"></span></div>' +
+      '<div id="s-storybox" hidden>' +
+      U.fld("s-album", "更多照片的雲端相簿連結（可不填）", "", false, "url", ' inputmode="url" placeholder="https://drive.google.com/…"') +
+      '<label class="f" for="s-yt" style="margin-top:12px"><span>YouTube 影片網址（一行一支，可不填）</span><textarea id="s-yt" style="min-height:46px" placeholder="https://youtu.be/…"></textarea></label>' +
+      "</div></fieldset>" +
+
+      '<fieldset><legend>填表人</legend><p class="note">只給基地工作人員聯絡用，不會公開在公告欄上。</p>' +
+      '<div class="grid2">' + U.fld("s-name", "姓名", "", true, "text", ' maxlength="30" autocomplete="name"') +
+      U.fld("s-contact", "電話或 Email", "", true, "text", ' maxlength="80"') + "</div></fieldset>" +
+      '<div class="hp" aria-hidden="true"><label>網站<input id="s-website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="row"><button class="btn" type="submit" id="s-submit">送出審核</button></div>' +
+      "</form>";
+  }
+  function typeNow() { var r = document.querySelector('input[name="type"]:checked'); return r ? r.value : "團隊活動"; }
+  function syncType() {
+    var story = typeNow() === "成果花絮";
+    $("s-storybox").hidden = !story;
+    $("s-datelbl").textContent = story ? "活動日期（辦活動的那天）" : "活動日期";
+    $("s-bodylbl").textContent = story ? "活動成果（做了什麼、幾個人參加、亮點）" : "活動介紹";
+    $("s-linklbl").textContent = story ? "相關連結（FB 貼文、新聞稿…，可不填）" : "報名連結（有的話填，電視牆會顯示報名 QR code）";
+    $("s-picnote").textContent = story ? "放幾張活動現場照片，最多 " + MAX_PICS + " 張，第一張會當成封面；照片很多的話可另外貼雲端相簿連結。" : "可放活動海報或照片，最多 " + MAX_PICS + " 張，第一張會當成封面。";
+  }
+  function render() {
+    var el = $("body");
+    if (!U.configured()) { el.innerHTML = U.SETUP_NOTE; return; }
+    el.innerHTML = form();
+    syncType();
+  }
+  function done(title) {
+    $("body").innerHTML = '<div class="panel done"><h2>已送出，謝謝！</h2><p>「' + esc(title) + '」已經送到基地，工作人員審核後就會出現在公告欄。內容有問題時，我們會用您留的聯絡方式找您。</p>' +
+      '<div class="row" style="margin-top:14px"><a class="btn" href="./">回公告欄</a><button class="btn ghost" type="button" data-again>再填一筆</button></div></div>';
+    window.scrollTo(0, 0);
+  }
+
+  /* 上傳前先縮小到長邊 1600px 的 JPG */
+  function shrink(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var max = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error("這個檔案無法當成圖片讀取，請換一張 JPG 或 PNG。")); };
+      img.src = url;
+    });
+  }
+  function uploadPics(files, input) {
+    var msg = $("s-imgmsg"), room = MAX_PICS - S.pics.length, done = 0;
+    var list = [].slice.call(files).filter(function (f) { return /^image\//.test(f.type); });
+    if (!list.length) { U.toast("請選擇圖片檔（JPG、PNG）。"); input.value = ""; return; }
+    if (room <= 0) { U.toast("最多 " + MAX_PICS + " 張照片。"); input.value = ""; return; }
+    if (list.length > room) { U.toast("最多 " + MAX_PICS + " 張，只會上傳前 " + room + " 張。"); list = list.slice(0, room); }
+    if (S.uploading) return;
+    S.uploading = true; $("s-submit").disabled = true;
+    var name = $("s-title").value.trim() || $("s-team").value.trim() || "活動";
+    var next = function () {
+      if (!list.length) return Promise.resolve();
+      var f = list.shift();
+      msg.textContent = "上傳中… " + (done + 1) + " / " + (done + list.length + 1);
+      return shrink(f).then(function (d) { return U.api("submitImage", { type: "image/jpeg", name: name, data: d.split(",")[1] }); })
+        .then(function (j) { S.pics.push(j.url); done++; $("s-pics").innerHTML = picsHtml(); return next(); });
+    };
+    next().then(function () { msg.textContent = "已上傳 " + done + " 張"; })
+      .catch(function (e) { msg.textContent = done ? "已上傳 " + done + " 張，其餘失敗" : ""; U.toast(/不支援/.test(e.message) ? "系統還在更新，暫時不能上傳照片，請稍後再試。" : e.message); })
+      .then(function () { S.uploading = false; $("s-submit").disabled = false; input.value = ""; });
+  }
+
+  document.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (e.target.id !== "sf" || S.busy) return;
+    if (S.uploading) { U.toast("照片還在上傳，請稍等一下。"); return; }
+    var base = document.querySelector('input[name="base"]:checked');
+    var story = typeNow() === "成果花絮";
+    var lines = function (v) { return String(v || "").split(/[\r\n]+/).map(function (x) { return x.trim(); }).filter(function (x) { return /^https:\/\//.test(x); }); };
+    var p = { type: typeNow(), base: base ? base.value : "", team: $("s-team").value.trim(), title: $("s-title").value.trim(),
+      date: $("s-date").value, endDate: $("s-end").value, time: $("s-time").value.trim(), location: $("s-loc").value.trim(),
+      body: $("s-body").value.trim(), link: $("s-link").value.trim(), photos: S.pics.slice(),
+      album: story ? $("s-album").value.trim() : "", youtube: story ? lines($("s-yt").value) : [],
+      submitter: $("s-name").value.trim(), contact: $("s-contact").value.trim(), website: $("s-website").value };
+    var miss = !p.base ? ["哪個基地", null] : !p.team ? ["進駐團隊名稱", "s-team"] : !p.title ? ["活動名稱", "s-title"] : !p.date ? ["活動日期", "s-date"] :
+      !p.submitter ? ["填表人姓名", "s-name"] : !p.contact ? ["電話或 Email", "s-contact"] : null;
+    if (miss) { U.toast("請填寫「" + miss[0] + "」。"); var el = miss[1] && $(miss[1]); if (el) el.focus(); return; }
+    if (p.endDate && p.endDate < p.date) { U.toast("結束日期不能早於活動日期。"); $("s-end").focus(); return; }
+    if (p.link && !/^https?:\/\/\S+$/.test(p.link)) { U.toast("連結請貼完整網址（https:// 開頭）。"); $("s-link").focus(); return; }
+    S.busy = true;
+    var btn = $("s-submit"); btn.disabled = true; btn.textContent = "送出中…";
+    U.api("submitPost", { post: p }).then(function () { S.pics = []; done(p.title); })
+      .catch(function (x) { U.toast(/不支援/.test(x.message) ? "系統還在更新，暫時無法送出，請稍後再試或直接聯絡基地工作人員。" : x.message); btn.disabled = false; btn.textContent = "送出審核"; })
+      .then(function () { S.busy = false; });
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-rmpic],[data-again]");
+    if (!t) return;
+    if (t.dataset.rmpic !== undefined) { S.pics.splice(+t.dataset.rmpic, 1); $("s-pics").innerHTML = picsHtml(); }
+    else render();
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "s-file" && e.target.files.length) uploadPics(e.target.files, e.target);
+    else if (e.target.name === "type") syncType();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
